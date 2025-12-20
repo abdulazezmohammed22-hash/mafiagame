@@ -3,478 +3,906 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لعبة المافيا - متعدد اللاعبين</title>
+    <title>لعبة المافيا</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
-        body { background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); min-height: 100vh; color: white; display: flex; justify-content: center; align-items: center; }
-        .container { max-width: 500px; width: 100%; padding: 20px; text-align: center; }
-        h1 { font-size: 2em; margin-bottom: 20px; color: #ff4757; text-shadow: 0 0 20px rgba(255,0,0,0.5); }
-        h2 { font-size: 1.5em; margin-bottom: 15px; color: #f39c12; }
-        .screen { display: none; animation: fadeIn 0.5s ease; }
+        body { background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); min-height: 100vh; color: white; }
+        .container { max-width: 500px; margin: 0 auto; padding: 15px; }
+        h1 { text-align: center; font-size: 1.8em; margin-bottom: 15px; color: #ff4757; text-shadow: 0 0 20px rgba(255,0,0,0.5); }
+        h2 { font-size: 1.3em; margin-bottom: 12px; color: #f39c12; text-align: center; }
+        .screen { display: none; animation: fadeIn 0.4s ease; }
         .screen.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-        .box { background: rgba(255,255,255,0.1); padding: 25px; border-radius: 20px; margin-bottom: 20px; backdrop-filter: blur(10px); }
-        input { width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 1.2em; background: rgba(255,255,255,0.2); color: white; text-align: center; margin-bottom: 15px; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .box { background: rgba(255,255,255,0.1); padding: 20px; border-radius: 16px; margin-bottom: 15px; }
+        input { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1.1em; background: rgba(255,255,255,0.2); color: white; text-align: center; margin-bottom: 12px; }
         input::placeholder { color: rgba(255,255,255,0.6); }
-        .btn { background: linear-gradient(135deg, #ff4757, #ff6b81); color: white; border: none; padding: 15px 30px; font-size: 1.1em; border-radius: 50px; cursor: pointer; display: inline-block; margin: 8px; min-width: 150px; transition: transform 0.3s, box-shadow 0.3s; }
-        .btn:hover { transform: scale(1.05); box-shadow: 0 10px 30px rgba(255,71,87,0.4); }
+        .btn { background: linear-gradient(135deg, #ff4757, #ff6b81); color: white; border: none; padding: 14px 28px; font-size: 1.1em; border-radius: 50px; cursor: pointer; display: inline-block; margin: 6px; min-width: 140px; transition: all 0.3s; }
+        .btn:hover { transform: scale(1.05); box-shadow: 0 8px 25px rgba(255,71,87,0.4); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
         .btn-secondary { background: linear-gradient(135deg, #3742fa, #5352ed); }
         .btn-success { background: linear-gradient(135deg, #2ed573, #7bed9f); }
-        .room-code { font-size: 3em; font-weight: bold; color: #f39c12; letter-spacing: 10px; margin: 20px 0; background: rgba(0,0,0,0.3); padding: 20px; border-radius: 15px; font-family: monospace; }
-        .players-list { text-align: right; margin: 15px 0; }
-        .player-item { background: rgba(255,255,255,0.1); padding: 12px 20px; border-radius: 10px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; }
-        .player-item.you { border: 2px solid #2ed573; }
-        .player-name { font-weight: bold; }
-        .player-status { font-size: 0.9em; opacity: 0.7; }
-        .card-container { perspective: 1000px; margin: 30px auto; width: 220px; height: 320px; }
+        .btn-danger { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .btn-small { padding: 10px 18px; font-size: 0.95em; min-width: auto; }
+        .room-code { font-size: 2.2em; font-weight: bold; color: #f39c12; letter-spacing: 6px; margin: 12px 0; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 10px; font-family: monospace; text-align: center; }
+        .players-list { margin: 12px 0; }
+        .player-item { background: rgba(255,255,255,0.1); padding: 12px 16px; border-radius: 10px; margin: 6px 0; display: flex; justify-content: space-between; align-items: center; }
+        .player-item.you { border: 2px solid #2ed573; background: rgba(46,213,115,0.1); }
+        .player-item.dead { opacity: 0.4; text-decoration: line-through; }
+        .card-container { perspective: 1000px; margin: 20px auto; width: 180px; height: 260px; }
         .card { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.8s; cursor: pointer; }
         .card.flipped { transform: rotateY(180deg); }
-        .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
-        .card-back { background: linear-gradient(135deg, #2c3e50, #34495e); border: 4px solid #f39c12; }
-        .card-back::before { content: "🎭"; font-size: 5em; }
-        .card-back::after { content: "اضغط للكشف"; font-size: 1em; margin-top: 15px; opacity: 0.7; }
-        .card-front { transform: rotateY(180deg); padding: 20px; text-align: center; }
-        .card-front.mafia { background: linear-gradient(135deg, #c0392b, #e74c3c); border: 4px solid #ff0000; }
-        .card-front.police { background: linear-gradient(135deg, #2980b9, #3498db); border: 4px solid #00d9ff; }
-        .card-front.citizen { background: linear-gradient(135deg, #27ae60, #2ecc71); border: 4px solid #fff; }
-        .card-icon { font-size: 4em; margin-bottom: 15px; }
-        .card-role { font-size: 1.8em; font-weight: bold; }
-.card-desc { font-size: 1em; opacity: 0.9; margin-top: 10px; }
-        .timer { font-size: 4em; color: #ff4757; margin: 20px 0; }
-        .phase-badge { background: linear-gradient(135deg, #f39c12, #e67e22); padding: 10px 25px; border-radius: 30px; display: inline-block; margin: 10px 0; font-size: 1.2em; }
-        .night-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; display: none; justify-content: center; align-items: center; flex-direction: column; z-index: 1000; }
-        .night-overlay.active { display: flex; }
-        .night-overlay h2 { color: #ff4757; margin-bottom: 20px; }
-        .mafia-partner { background: rgba(255,71,87,0.2); padding: 20px; border-radius: 15px; border: 2px solid #ff4757; margin: 15px; }
-        .mafia-partner h3 { color: #ff4757; margin-bottom: 10px; }
-        .partner-name { font-size: 1.8em; color: #fff; }
-        .waiting-msg { opacity: 0.7; font-size: 1.1em; margin: 20px 0; }
-        .copy-btn { background: rgba(255,255,255,0.2); border: none; padding: 10px 20px; border-radius: 10px; color: white; cursor: pointer; margin-top: 10px; }
-        .copy-btn:hover { background: rgba(255,255,255,0.3); }
-        .instructions { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; margin: 15px 0; text-align: right; line-height: 1.8; font-size: 0.95em; }
-        .share-section { margin: 20px 0; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 12px; }
-        .share-link { word-break: break-all; background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; margin: 10px 0; font-size: 0.85em; }
-        .action-panel { background: rgba(255,255,255,0.1); padding: 20px; border-radius: 15px; margin: 15px 0; }
-        .target-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin: 15px 0; }
-        .target-card { background: rgba(255,255,255,0.1); padding: 15px 10px; border-radius: 12px; cursor: pointer; transition: all 0.3s; border: 3px solid transparent; }
-        .target-card:hover { background: rgba(255,255,255,0.2); transform: translateY(-3px); }
+        .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 16px; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 15px 40px rgba(0,0,0,0.4); }
+        .card-back { background: linear-gradient(135deg, #2c3e50, #34495e); border: 3px solid #f39c12; }
+        .card-back::before { content: "🎭"; font-size: 3.5em; }
+        .card-back::after { content: "اضغط للكشف"; font-size: 0.85em; margin-top: 10px; opacity: 0.7; }
+        .card-front { transform: rotateY(180deg); padding: 15px; text-align: center; }
+        .card-front.mafia { background: linear-gradient(135deg, #c0392b, #e74c3c); border: 3px solid #ff0000; }
+        .card-front.police { background: linear-gradient(135deg, #2980b9, #3498db); border: 3px solid #00d9ff; }
+        .card-front.citizen { background: linear-gradient(135deg, #27ae60, #2ecc71); border: 3px solid #fff; }
+        .card-icon { font-size: 3em; margin-bottom: 10px; }
+        .card-role { font-size: 1.4em; font-weight: bold; }
+        .card-desc { font-size: 0.85em; opacity: 0.9; margin-top: 6px; }
+        .timer { font-size: 2.5em; color: #ff4757; margin: 12px 0; text-align: center; }
+        .phase-badge { background: linear-gradient(135deg, #f39c12, #e67e22); padding: 8px 18px; border-radius: 20px; display: inline-block; margin: 8px auto; font-size: 1em; }
+        .mafia-partner { background: rgba(255,71,87,0.2); padding: 12px; border-radius: 10px; border: 2px solid #ff4757; margin: 10px 0; text-align: center; }
+        .target-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+        .target-card { background: rgba(255,255,255,0.1); padding: 10px 6px; border-radius: 10px; cursor: pointer; transition: all 0.3s; border: 3px solid transparent; text-align: center; }
+        .target-card:hover { background: rgba(255,255,255,0.2); }
         .target-card.selected { border-color: #ff4757; background: rgba(255,71,87,0.3); }
-        .target-card .icon { font-size: 2em; margin-bottom: 5px; }
-        .target-card .name { font-size: 0.9em; }
-        .result-box { padding: 30px; text-align: center; }
-        .result-icon { font-size: 5em; margin-bottom: 15px; }
-        .result-title { font-size: 2em; margin-bottom: 10px; }
+        .target-card .icon { font-size: 1.6em; margin-bottom: 3px; }
+        .target-card .name { font-size: 0.8em; }
+        .target-card .votes { background: #ff4757; padding: 2px 6px; border-radius: 8px; font-size: 0.75em; margin-top: 3px; display: inline-block; }
+        .result-box { padding: 20px; text-align: center; }
+        .result-icon { font-size: 3.5em; margin-bottom: 10px; }
+        .result-title { font-size: 1.6em; margin-bottom: 8px; }
         .result-mafia { color: #ff4757; }
         .result-citizens { color: #2ed573; }
-        .qr-container { background: white; padding: 20px; border-radius: 15px; display: inline-block; margin: 15px 0; }
-        #qr-code { width: 200px; height: 200px; }
+        .waiting { text-align: center; padding: 15px; opacity: 0.8; }
+        .spinner { font-size: 2em; animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .info-text { text-align: center; opacity: 0.7; margin: 8px 0; font-size: 0.9em; }
+        .share-box { background: rgba(0,0,0,0.2); padding: 10px; border-radius: 10px; margin: 10px 0; text-align: center; }
+        .share-link { word-break: break-all; font-size: 0.75em; background: rgba(255,255,255,0.1); padding: 8px; border-radius: 6px; margin: 8px 0; }
+        .status-bar { display: flex; justify-content: space-around; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 10px; margin-bottom: 10px; }
+        .status-item { text-align: center; }
+        .status-label { font-size: 0.7em; opacity: 0.7; }
+        .status-value { font-size: 1.1em; font-weight: bold; }
+        .eliminated-msg { background: rgba(255,71,87,0.2); padding: 15px; border-radius: 10px; border: 2px solid #ff4757; text-align: center; }
+        .protected-msg { background: rgba(46,213,115,0.2); padding: 15px; border-radius: 10px; border: 2px solid #2ed573; text-align: center; }
+        .copy-btn { background: rgba(255,255,255,0.2); border: none; padding: 8px 14px; border-radius: 8px; color: white; cursor: pointer; font-size: 0.85em; }
+        .connection { position: fixed; top: 8px; left: 8px; padding: 4px 10px; border-radius: 12px; font-size: 0.7em; }
+        .conn-on { background: #2ed573; color: #000; }
+        .conn-off { background: #ff4757; }
+        .night-bg { background: rgba(0,0,0,0.7) !important; }
+        .center { text-align: center; }
+        .mb { margin-bottom: 15px; }
+        .error-box { background: rgba(255,71,87,0.3); padding: 10px; border-radius: 8px; margin: 10px 0; text-align: center; border: 1px solid #ff4757; }
     </style>
 </head>
 <body>
+    <div class="connection conn-off" id="conn">غير متصل</div>
+    
     <div class="container">
         <h1>🎭 المافيا</h1>
         
-        <!-- الشاشة الرئيسية -->
-        <div id="home-screen" class="screen active">
-            <div class="box">
-                <h2>مرحباً باللعبة!</h2>
-                <p style="margin-bottom:20px;opacity:0.8;">العب مع أصدقائك على أجهزتهم</p>
-                <button class="btn" onclick="showScreen('create-screen')">🎮 إنشاء غرفة جديدة</button>
-                <button class="btn btn-secondary" onclick="showScreen('join-screen')">🚪 الانضمام لغرفة</button>
-            </div>
-            <div class="instructions">
-                <strong>📋 كيف تلعب:</strong><br>
-                1. لاعب واحد ينشئ الغرفة<br>
-                2. يشارك الرابط مع الأصدقاء<br>
-                3. كل لاعب يرى ورقته على جهازه!
+        <!-- Loading -->
+        <div id="loading-screen" class="screen active">
+            <div class="box center">
+                <div class="spinner">🎭</div>
+                <p class="info-text">جاري الاتصال...</p>
             </div>
         </div>
 
-        <!-- إنشاء غرفة -->
+        <!-- الرئيسية -->
+        <div id="home-screen" class="screen">
+            <div class="box center">
+                <h2>مرحباً! 🎮</h2>
+                <p class="info-text mb">العب مع أصدقائك أونلاين</p>
+                <button class="btn" onclick="showCreate()">🎮 إنشاء غرفة</button>
+                <button class="btn btn-secondary" onclick="showJoin()">🚪 انضمام</button>
+            </div>
+        </div>
+
+        <!-- إنشاء -->
         <div id="create-screen" class="screen">
-            <div class="box">
+            <div class="box center">
                 <h2>🎮 إنشاء غرفة</h2>
-                <input type="text" id="host-name" placeholder="اسمك" maxlength="15">
-<input type="number" id="player-count" placeholder="عدد اللاعبين (5-12)" min="5" max="12" value="6">
-                <button class="btn btn-success" onclick="createRoom()">✨ إنشاء الغرفة</button>
-                <button class="btn btn-secondary" onclick="showScreen('home-screen')">⬅️ رجوع</button>
+                <input type="text" id="host-name" placeholder="اسمك" maxlength="10">
+                <select id="max-players" style="width:100%;padding:14px;border-radius:10px;font-size:1.1em;background:rgba(255,255,255,0.2);color:white;border:none;margin-bottom:12px;">
+                    <option value="5">5 لاعبين</option>
+                    <option value="6" selected>6 لاعبين</option>
+                    <option value="7">7 لاعبين</option>
+                    <option value="8">8 لاعبين</option>
+                </select>
+                <button class="btn btn-success" onclick="createRoom()">✨ إنشاء</button>
+                <button class="btn btn-secondary btn-small" onclick="show('home-screen')">⬅️</button>
             </div>
         </div>
 
-        <!-- الانضمام لغرفة -->
+        <!-- انضمام -->
         <div id="join-screen" class="screen">
-            <div class="box">
-                <h2>🚪 الانضمام لغرفة</h2>
-                <input type="text" id="room-code-input" placeholder="رمز الغرفة" maxlength="6" style="text-transform:uppercase;letter-spacing:5px;font-size:1.5em;">
-                <input type="text" id="player-name" placeholder="اسمك" maxlength="15">
-                <button class="btn btn-success" onclick="joinRoom()">🎯 انضمام</button>
-                <button class="btn btn-secondary" onclick="showScreen('home-screen')">⬅️ رجوع</button>
+            <div class="box center">
+                <h2>🚪 انضمام</h2>
+                <input type="text" id="join-code" placeholder="رمز الغرفة" maxlength="5" style="text-transform:uppercase;letter-spacing:4px;font-size:1.2em;">
+                <input type="text" id="join-name" placeholder="اسمك" maxlength="10">
+                <button class="btn btn-success" onclick="joinRoom()">🎯 دخول</button>
+                <button class="btn btn-secondary btn-small" onclick="show('home-screen')">⬅️</button>
+                <div id="join-error" class="error-box" style="display:none;"></div>
             </div>
         </div>
 
-        <!-- غرفة الانتظار (المضيف) -->
-        <div id="lobby-host-screen" class="screen">
-            <div class="box">
-                <h2>🏠 غرفتك</h2>
-                <div class="room-code" id="display-room-code">ABC123</div>
-                
-                <div class="share-section">
-                    <p>📤 شارك هذا الرابط مع الأصدقاء:</p>
-                    <div class="share-link" id="share-link"></div>
-                    <button class="copy-btn" onclick="copyLink()">📋 نسخ الرابط</button>
-                </div>
-                
-                <div class="qr-container">
-                    <canvas id="qr-code"></canvas>
-                </div>
-                
-                <h3 style="margin:15px 0;">اللاعبون (<span id="player-count-display">1</span>/<span id="max-players">6</span>)</h3>
-                <div class="players-list" id="players-list"></div>
-                
-                <button class="btn" id="start-game-btn" onclick="hostStartGame()" disabled>🎲 ابدأ اللعبة</button>
-            </div>
-        </div>
-
-        <!-- غرفة الانتظار (اللاعب) -->
-        <div id="lobby-player-screen" class="screen">
+        <!-- اللوبي -->
+        <div id="lobby-screen" class="screen">
             <div class="box">
                 <h2>🏠 غرفة اللعب</h2>
-                <div class="room-code" id="display-room-code-player"></div>
+                <div class="room-code" id="room-code-display"></div>
                 
-                <h3 style="margin:15px 0;">اللاعبون</h3>
-                <div class="players-list" id="players-list-player"></div>
+                <div class="share-box">
+                    <p style="font-size:0.85em;">📤 أرسل هذا الرابط لأصدقائك:</p>
+                    <div class="share-link" id="share-url"></div>
+                    <button class="copy-btn" onclick="copyUrl()">📋 نسخ الرابط</button>
+                </div>
                 
-                <p class="waiting-msg">⏳ في انتظار المضيف لبدء اللعبة...</p>
+                <p class="info-text">اللاعبون: <span id="count">0</span>/<span id="max">6</span></p>
+                <div id="lobby-players" class="players-list"></div>
+                
+                <div id="host-btns" style="display:none;text-align:center;">
+                    <button class="btn" id="start-btn" onclick="startGame()" disabled>🎲 ابدأ</button>
+                </div>
+                <p id="wait-msg" class="info-text" style="display:none;">⏳ انتظر المضيف...</p>
             </div>
         </div>
 
-        <!-- كشف الورقة -->
+        <!-- الورقة -->
         <div id="card-screen" class="screen">
-            <div class="box">
-                <h2>🃏 ورقتك السرية</h2>
-                <p style="opacity:0.7;margin-bottom:10px;">اضغط على الورقة لكشف دورك</p>
-                
-                <div class="card-container" onclick="flipMyCard()">
-                    <div class="card" id="my-card">
+            <div class="box center">
+                <h2>🃏 ورقتك</h2>
+                <div class="card-container" onclick="flipCard()">
+                    <div class="card" id="card">
                         <div class="card-face card-back"></div>
-                        <div class="card-face card-front" id="my-card-front">
-                            <div class="card-icon" id="my-card-icon">🔴</div>
-                            <div class="card-role" id="my-card-role">مافيا</div>
-                            <div class="card-desc" id="my-card-desc"></div>
+                        <div class="card-face card-front" id="card-front">
+                            <div class="card-icon" id="card-icon"></div>
+                            <div class="card-role" id="card-role"></div>
+                            <div class="card-desc" id="card-desc"></div>
                         </div>
                     </div>
                 </div>
-                
-                <div id="mafia-info" style="display:none;">
-                    <div class="mafia-partner">
-                        <h3>🤝 شريكك في المافيا:</h3>
-                        <div class="partner-name" id="partner-name"></div>
-                    </div>
+                <div id="partner-box" class="mafia-partner" style="display:none;">
+                    <p style="color:#ff4757;">🤝 شريكك:</p>
+                    <p id="partner-name" style="font-size:1.2em;"></p>
                 </div>
-                
-                <button class="btn" id="ready-btn" style="display:none;" onclick="playerReady()">✅ جاهز</button>
+                <button class="btn" id="ready-btn" style="display:none;" onclick="setReady()">✅ جاهز</button>
+                <p id="ready-count" class="info-text"></p>
             </div>
         </div>
-<!-- مرحلة النهار -->
+
+        <!-- النهار -->
         <div id="day-screen" class="screen">
             <div class="box">
-                <div class="phase-badge">☀️ النهار - الجولة <span id="round-num">1</span></div>
-                <h2>💬 وقت النقاش</h2>
-                <div class="timer" id="discussion-timer">02:00</div>
-                <p>ناقشوا واكتشفوا من هي المافيا!</p>
-                
-                <div id="host-day-controls" style="display:none;margin-top:20px;">
-                    <button class="btn" onclick="startVoting()">🗳️ بدء التصويت</button>
+                <div class="status-bar">
+                    <div class="status-item"><div class="status-label">الجولة</div><div class="status-value" id="round">1</div></div>
+                    <div class="status-item"><div class="status-label">الأحياء</div><div class="status-value" id="alive">0</div></div>
+                </div>
+                <div class="center"><div class="phase-badge">☀️ النهار</div></div>
+                <div class="timer" id="day-timer">02:00</div>
+                <div id="day-players" class="players-list"></div>
+                <div id="host-day" class="center" style="display:none;">
+                    <button class="btn" onclick="goVote()">🗳️ تصويت</button>
                 </div>
             </div>
         </div>
 
-        <!-- مرحلة التصويت -->
+        <!-- التصويت -->
         <div id="vote-screen" class="screen">
             <div class="box">
-                <div class="phase-badge">🗳️ التصويت</div>
+                <div class="center"><div class="phase-badge">🗳️ التصويت</div></div>
                 <h2>اختر المشتبه به</h2>
-                <div class="target-grid" id="vote-targets"></div>
-                <button class="btn" id="confirm-vote-btn" onclick="submitVote()" disabled>✅ تأكيد التصويت</button>
+                <div id="vote-targets" class="target-grid"></div>
+                <div class="center">
+                    <button class="btn" id="vote-btn" onclick="vote()" disabled>✅ صوّت</button>
+                </div>
+                <p id="vote-count" class="info-text"></p>
             </div>
         </div>
 
-        <!-- مرحلة الليل -->
+        <!-- نتيجة التصويت -->
+        <div id="vote-result-screen" class="screen">
+            <div class="box">
+                <div id="vote-result" class="result-box"></div>
+                <div id="host-vote-result" class="center" style="display:none;">
+                    <button class="btn" onclick="goNight()">🌙 الليل</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- الليل -->
         <div id="night-screen" class="screen">
-            <div class="box" style="background:rgba(0,0,0,0.5);">
-                <div class="phase-badge" style="background:linear-gradient(135deg,#2c3e50,#34495e);">🌙 الليل</div>
-                <h2 id="night-title">الجميع نائمون...</h2>
-                <p id="night-desc" class="waiting-msg"></p>
+            <div class="box night-bg">
+                <div class="center"><div class="phase-badge" style="background:#2c3e50;">🌙 الليل</div></div>
                 
-                <div id="mafia-action" style="display:none;">
-                    <h3 style="color:#ff4757;margin:15px 0;">🔪 اختر ضحيتك</h3>
-                    <div class="target-grid" id="mafia-targets"></div>
-                    <button class="btn btn-danger" id="confirm-kill-btn" onclick="submitKill()" disabled>🔪 تأكيد</button>
+                <div id="night-wait" class="center" style="display:none;">
+                    <p style="font-size:1.3em;">😴 نم بسلام</p>
+                    <div class="spinner">🌙</div>
                 </div>
                 
-                <div id="police-action" style="display:none;">
-                    <h3 style="color:#3498db;margin:15px 0;">🛡️ اختر من تحمي</h3>
-                    <div class="target-grid" id="police-targets"></div>
-                    <button class="btn btn-success" id="confirm-protect-btn" onclick="submitProtect()" disabled>🛡️ حماية</button>
+                <div id="mafia-ui" style="display:none;">
+                    <h2 style="color:#ff4757;text-align:center;">🔪 اختر الضحية</h2>
+                    <div id="mafia-targets" class="target-grid"></div>
+                    <div class="center"><button class="btn btn-danger" id="kill-btn" onclick="kill()" disabled>🔪 اغتيال</button></div>
                 </div>
+                
+                <div id="police-ui" style="display:none;">
+                    <h2 style="color:#3498db;text-align:center;">🛡️ احمِ لاعباً</h2>
+                    <div id="police-targets" class="target-grid"></div>
+                    <div class="center"><button class="btn btn-success" id="protect-btn" onclick="protect()" disabled>🛡️ حماية</button></div>
+                </div>
+                
+                <p id="night-status" class="info-text"></p>
             </div>
         </div>
 
-        <!-- نتيجة الصباح -->
+        <!-- الصباح -->
         <div id="morning-screen" class="screen">
             <div class="box">
-                <div class="phase-badge">🌅 الصباح</div>
-                <div class="result-box">
-                    <div class="result-icon" id="morning-icon">💀</div>
-                    <div id="morning-message"></div>
-                </div>
-                <div id="host-morning-controls" style="display:none;">
-                    <button class="btn" onclick="continueGame()">➡️ متابعة</button>
+                <div class="center"><div class="phase-badge">🌅 الصباح</div></div>
+                <div id="morning-result" class="result-box"></div>
+                <div id="host-morning" class="center" style="display:none;">
+                    <button class="btn" onclick="nextRound()">➡️ متابعة</button>
                 </div>
             </div>
         </div>
 
-        <!-- نهاية اللعبة -->
-        <div id="gameover-screen" class="screen">
+        <!-- النهاية -->
+        <div id="end-screen" class="screen">
             <div class="box">
                 <div class="result-box">
-                    <div class="result-icon" id="final-icon">🏆</div>
-                    <div class="result-title" id="final-title"></div>
-                    <p id="final-desc"></p>
+                    <div class="result-icon" id="end-icon"></div>
+                    <div class="result-title" id="end-title"></div>
+                    <p id="end-desc"></p>
                 </div>
-                <div id="roles-reveal" style="text-align:right;margin:20px 0;"></div>
-                <button class="btn" onclick="location.reload()">🔄 لعبة جديدة</button>
+                <div id="end-roles" class="players-list"></div>
+                <div class="center"><button class="btn" onclick="location.reload()">🔄 جديد</button></div>
             </div>
         </div>
     </div>
 
-    <div class="night-overlay" id="night-overlay">
-        <h2>🌙 الليل حلّ...</h2>
-        <div class="timer" id="night-timer">5</div>
-    </div>
-
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
     <script>
-        // ========== إعدادات اللعبة ==========
-        const STORAGE_KEY = 'mafia_game_';
-        let gameData = null;
-        let myPlayerId = null;
-        let isHost = false;
-        let pollInterval = null;
-
-        const ROLES = {
-            mafia: { name: 'مافيا', icon: '🔴', color: 'mafia', desc: 'اقتل المواطنين دون أن يكتشفوك' },
-            police: { name: 'شرطي', icon: '🔵', color: 'police', desc: 'احمِ لاعباً واحداً كل ليلة' },
-            citizen: { name: 'مواطن صالح', icon: '🟢', color: 'citizen', desc: 'اكتشف المافيا وصوّت ضدهم' }
+        // ===== Firebase Config =====
+        // 🔥 استبدل هذه القيم بإعدادات مشروعك من Firebase Console
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            authDomain: "your-project.firebaseapp.com",
+            databaseURL: "https://your-project-default-rtdb.firebaseio.com",
+            projectId: "your-project"
         };
-// ========== وظائف مساعدة ==========
-        function generateRoomCode() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-            return code;
-        }
 
-        function generatePlayerId() {
-            return 'p_' + Math.random().toString(36).substr(2, 9);
-        }
+        // ===== Variables =====
+        let db, gameRef, myId, roomCode, isHost = false, gameData = null, timer = null, selected = null;
+        
+        const ROLES = {
+            mafia: { name: 'مافيا', icon: '🔴', color: 'mafia', desc: 'اقتل المواطنين' },
+            police: { name: 'شرطي', icon: '🔵', color: 'police', desc: 'احمِ لاعباً' },
+            citizen: { name: 'مواطن', icon: '🟢', color: 'citizen', desc: 'اكتشف المافيا' }
+        };
 
-        function showScreen(screenId) {
-            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            document.getElementById(screenId).classList.add('active');
-        }
+        // ===== Init =====
+        async function init() {
+            try {
+                // Check URL params for config
+                const params = new URLSearchParams(location.search);
+                const urlConfig = params.get('c');
+                const urlRoom = params.get('r');
+                
+                let config = FIREBASE_CONFIG;
+                
+                // If config in URL, use it
+                if (urlConfig) {
+                    try {
+                        config = JSON.parse(atob(urlConfig));
+                    } catch(e) {}
+                }
+                
+                // Check localStorage
+                const saved = localStorage.getItem('mafia_firebase');
+                if (saved && config.apiKey.includes('xxx')) {
+                    config = JSON.parse(saved);
+                }
+                
+                if (config.apiKey.includes('xxx')) {
+                    // Need setup
+                    show('home-screen');
+                    showSetup();
+                    return;
+                }
 
-        function saveGame() {
-            if (gameData && gameData.roomCode) {
-                localStorage.setItem(STORAGE_KEY + gameData.roomCode, JSON.stringify(gameData));
+                firebase.initializeApp(config);
+                db = firebase.database();
+                
+                // Save config
+                localStorage.setItem('mafia_firebase', JSON.stringify(config));
+                
+                // Connection status
+                db.ref('.info/connected').on('value', snap => {
+                    const el = document.getElementById('conn');
+                    if (snap.val()) {
+                        el.textContent = '🟢 متصل';
+                        el.className = 'connection conn-on';
+                    } else {
+                        el.textContent = '🔴 غير متصل';
+                        el.className = 'connection conn-off';
+                    }
+                });
+
+                // Auto-join from URL
+                if (urlRoom) {
+                    document.getElementById('join-code').value = urlRoom;
+                    show('join-screen');
+                } else {
+                    show('home-screen');
+                }
+                
+            } catch(e) {
+                show('home-screen');
+                showSetup();
             }
         }
 
-        function loadGame(roomCode) {
-            const data = localStorage.getItem(STORAGE_KEY + roomCode);
-            return data ? JSON.parse(data) : null;
+        function showSetup() {
+            const box = document.querySelector('#home-screen .box');
+            box.innerHTML = `
+                <h2>⚙️ إعداد Firebase</h2>
+                <p class="info-text mb">أدخل إعدادات مشروع Firebase الخاص بك</p>
+                <input type="text" id="cfg-key" placeholder="API Key">
+                <input type="text" id="cfg-project" placeholder="Project ID">
+                <input type="text" id="cfg-db" placeholder="Database URL">
+                <button class="btn btn-success" onclick="saveConfig()">💾 حفظ</button>
+                <p class="info-text" style="margin-top:15px;font-size:0.8em;">
+                    📋 كيف تحصل على الإعدادات:<br>
+                    1. اذهب لـ console.firebase.google.com<br>
+                    2. أنشئ مشروع جديد<br>
+                    3. فعّل Realtime Database<br>
+                    4. انسخ الإعدادات من Project Settings
+                </p>
+            `;
         }
 
-        function shuffle(array) {
-            for (let i = array.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [array[i], array[j]] = [array[j], array[i]];
-            }
-            return array;
-        }
-
-        // ========== إنشاء غرفة ==========
-        function createRoom() {
-            const hostName = document.getElementById('host-name').value.trim() || 'المضيف';
-            const playerCount = parseInt(document.getElementById('player-count').value) || 6;
+        function saveConfig() {
+            const config = {
+                apiKey: document.getElementById('cfg-key').value.trim(),
+                projectId: document.getElementById('cfg-project').value.trim(),
+                databaseURL: document.getElementById('cfg-db').value.trim(),
+                authDomain: document.getElementById('cfg-project').value.trim() + '.firebaseapp.com'
+            };
             
-            if (playerCount < 5 || playerCount > 12) {
-                document.getElementById('player-count').style.border = '2px solid #ff4757';
+            if (!config.apiKey || !config.projectId || !config.databaseURL) {
+                alert('أدخل جميع البيانات');
                 return;
             }
+            
+            localStorage.setItem('mafia_firebase', JSON.stringify(config));
+            location.reload();
+        }
 
-            const roomCode = generateRoomCode();
-            myPlayerId = generatePlayerId();
+        // ===== Helpers =====
+        function show(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+        
+        function genCode() {
+            const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let r = '';
+            for (let i = 0; i < 5; i++) r += c[Math.floor(Math.random() * c.length)];
+            return r;
+        }
+        
+        function genId() { return 'p' + Math.random().toString(36).substr(2, 6); }
+        
+        function shuffle(a) {
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function getShareUrl() {
+            const config = JSON.parse(localStorage.getItem('mafia_firebase') || '{}');
+            const configStr = btoa(JSON.stringify(config));
+            return location.origin + location.pathname + '?r=' + roomCode + '&c=' + configStr;
+        }
+
+        // ===== Screens =====
+        function showCreate() { show('create-screen'); }
+        function showJoin() { show('join-screen'); }
+
+        // ===== Create Room =====
+        async function createRoom() {
+            const name = document.getElementById('host-name').value.trim() || 'المضيف';
+            const max = parseInt(document.getElementById('max-players').value);
+            
+            roomCode = genCode();
+            myId = genId();
             isHost = true;
 
-            gameData = {
-                roomCode: roomCode,
-                hostId: myPlayerId,
-                maxPlayers: playerCount,
-                players: [{
-                    id: myPlayerId,
-                    name: hostName,
-                    role: null,
-                    alive: true,
-                    ready: false,
-                    isHost: true
-                }],
+            gameRef = db.ref('games/' + roomCode);
+            await gameRef.set({
+                host: myId,
+                max: max,
                 phase: 'lobby',
                 round: 1,
+                players: { [myId]: { name, role: null, alive: true, ready: false } },
                 votes: {},
-                mafiaTarget: null,
-                policeProtection: null,
-                lastUpdate: Date.now()
-            };
-
-            saveGame();
-            showLobbyHost();
-        }
-
-        function showLobbyHost() {
-            document.getElementById('display-room-code').textContent = gameData.roomCode;
-            document.getElementById('max-players').textContent = gameData.maxPlayers;
-            
-            const shareUrl = window.location.origin + window.location.pathname + '?room=' + gameData.roomCode;
-            document.getElementById('share-link').textContent = shareUrl;
-            
-            // QR Code (simple implementation)
-            generateQR(shareUrl);
-            
-            updatePlayersListHost();
-            showScreen('lobby-host-screen');
-            
-            // بدء الاستماع للتحديثات
-            startPolling();
-        }
-
-        function generateQR(url) {
-            const canvas = document.getElementById('qr-code');
-            const ctx = canvas.getContext('2d');
-            canvas.width = 200;
-            canvas.height = 200;
-            
-            // رسم QR بسيط (في التطبيق الحقيقي استخدم مكتبة QR)
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(0, 0, 200, 200);
-            ctx.fillStyle = '#000';
-            ctx.font = '14px Arial';
-            ctx.textAlign = 'center';
-            ctx.fillText('امسح الكود أو', 100, 80);
-            ctx.fillText('انسخ الرابط', 100, 100);
-            ctx.font = '20px Arial';
-            ctx.fillText(gameData.roomCode, 100, 140);
-        }
-function copyLink() {
-            const shareUrl = window.location.origin + window.location.pathname + '?room=' + gameData.roomCode;
-            navigator.clipboard.writeText(shareUrl).then(() => {
-                const btn = document.querySelector('.copy-btn');
-                btn.textContent = '✅ تم النسخ!';
-                setTimeout(() => btn.textContent = '📋 نسخ الرابط', 2000);
+                night: {},
+                ts: Date.now()
             });
+            
+            listen();
         }
 
-        function updatePlayersListHost() {
-            const list = document.getElementById('players-list');
-            list.innerHTML = gameData.players.map(p => 
-                '<div class="player-item' + (p.id === myPlayerId ? ' you' : '') + '">' +
-                '<span class="player-name">' + (p.isHost ? '👑 ' : '👤 ') + p.name + '</span>' +
-                '<span class="player-status">' + (p.id === myPlayerId ? '(أنت)' : '') + '</span>' +
-                '</div>'
-            ).join('');
+        // ===== Join Room =====
+        async function joinRoom() {
+            roomCode = document.getElementById('join-code').value.trim().toUpperCase();
+            const name = document.getElementById('join-name').value.trim() || 'لاعب';
+            const err = document.getElementById('join-error');
             
-            document.getElementById('player-count-display').textContent = gameData.players.length;
-            
-            const canStart = gameData.players.length >= 5 && gameData.players.length <= gameData.maxPlayers;
-            document.getElementById('start-game-btn').disabled = !canStart;
-        }
-
-        // ========== الانضمام لغرفة ==========
-        function joinRoom() {
-            const roomCode = document.getElementById('room-code-input').value.trim().toUpperCase();
-            const playerName = document.getElementById('player-name').value.trim() || 'لاعب';
-            
-            if (roomCode.length !== 6) {
-                document.getElementById('room-code-input').style.border = '2px solid #ff4757';
+            if (roomCode.length !== 5) {
+                err.textContent = 'الرمز 5 أحرف';
+                err.style.display = 'block';
                 return;
             }
 
-            gameData = loadGame(roomCode);
+            gameRef = db.ref('games/' + roomCode);
+            const snap = await gameRef.once('value');
+            const data = snap.val();
+
+            if (!data) {
+                err.textContent = 'الغرفة غير موجودة';
+                err.style.display = 'block';
+                return;
+            }
             
-            if (!gameData) {
-                document.getElementById('room-code-input').style.border = '2px solid #ff4757';
+            if (Object.keys(data.players || {}).length >= data.max) {
+                err.textContent = 'الغرفة ممتلئة';
+                err.style.display = 'block';
+                return;
+            }
+            
+            if (data.phase !== 'lobby') {
+                err.textContent = 'اللعبة بدأت';
+                err.style.display = 'block';
                 return;
             }
 
-            if (gameData.players.length >= gameData.maxPlayers) {
-                document.getElementById('room-code-input').placeholder = 'الغرفة ممتلئة!';
-                return;
-            }
-
-            if (gameData.phase !== 'lobby') {
-                document.getElementById('room-code-input').placeholder = 'اللعبة بدأت!';
-                return;
-            }
-
-            myPlayerId = generatePlayerId();
+            myId = genId();
             isHost = false;
+            
+            await gameRef.child('players/' + myId).set({ name, role: null, alive: true, ready: false });
+            listen();
+        }
 
-            gameData.players.push({
-                id: myPlayerId,
-                name: playerName,
-                role: null,
-                alive: true,
-                ready: false,
-                isHost: false
+        // ===== Listen =====
+        function listen() {
+            gameRef.on('value', snap => {
+                gameData = snap.val();
+                if (!gameData) return;
+                update();
             });
-
-            gameData.lastUpdate = Date.now();
-            saveGame();
-            showLobbyPlayer();
         }
 
-        function showLobbyPlayer() {
-            document.getElementById('display-room-code-player').textContent = gameData.roomCode;
-            updatePlayersListPlayer();
-            showScreen('lobby-player-screen');
-            startPolling();
+        function update() {
+            const phase = gameData.phase;
+            if (phase === 'lobby') showLobby();
+            else if (phase === 'cards') showCards();
+            else if (phase === 'day') showDay();
+            else if (phase === 'voting') showVoting();
+            else if (phase === 'vote-result') showVoteResult();
+            else if (phase === 'night') showNight();
+            else if (phase === 'morning') showMorning();
+            else if (phase === 'end') showEnd();
         }
 
-        function updatePlayersListPlayer() {
-            const list = document.getElementById('players-list-player');
-            list.innerHTML = gameData.players.map(p => 
-                '<div class="player-item' + (p.id === myPlayerId ? ' you' : '') + '">' +
-                '<span class="player-name">' + (p.isHost ? '👑 ' : '👤 ') + p.name + '</span>' +
-                '<span class="player-status">' + (p.id === myPlayerId ? '(أنت)' : '') + '</span>' +
-                '</div>'
+        // ===== Lobby =====
+        function showLobby() {
+            document.getElementById('room-code-display').textContent = roomCode;
+            document.getElementById('share-url').textContent = getShareUrl();
+            
+            const players = gameData.players || {};
+            const n = Object.keys(players).length;
+            
+            document.getElementById('count').textContent = n;
+            document.getElementById('max').textContent = gameData.max;
+            
+            document.getElementById('lobby-players').innerHTML = Object.entries(players).map(([id, p]) =>
+                `<div class="player-item ${id === myId ? 'you' : ''}">
+                    <span>${id === gameData.host ? '👑' : '👤'} ${p.name}</span>
+                    <span>${id === myId ? '(أنت)' : ''}</span>
+                </div>`
             ).join('');
+
+            if (isHost) {
+                document.getElementById('host-btns').style.display = 'block';
+                document.getElementById('wait-msg').style.display = 'none';
+                document.getElementById('start-btn').disabled = n < 5;
+            } else {
+                document.getElementById('host-btns').style.display = 'none';
+                document.getElementById('wait-msg').style.display = 'block';
+            }
+            
+            show('lobby-screen');
         }
 
-        // ========== بدء اللعبة ==========
-        function hostStartGame() {
-            if (!isHost || gameData.players.length < 5) return;
+        function copyUrl() {
+            navigator.clipboard.writeText(getShareUrl());
+            document.querySelector('.copy-btn').textContent = '✅ تم!';
+            setTimeout(() => document.querySelector('.copy-btn').textContent = '📋 نسخ الرابط', 2000);
+        }
 
-            // توزيع الأدوار
+        // ===== Start Game =====
+        async function startGame() {
+            const players = gameData.players;
+            const ids = Object.keys(players);
             const roles = ['mafia', 'mafia', 'police'];
-            while (roles.length < gameData.players.length) roles.push('citizen');
+            while (roles.length < ids.length) roles.push('citizen');
             shuffle(roles);
             
-            gameData.players.forEach((p, i) => { p.role = roles[i]; });
-            gameData.phase = 'card-reveal';
-            gameData.lastUpdate = Date.now();
-            saveGame();
-            
-            showCardScreen();
+            const updates = { phase: 'cards' };
+            ids.forEach((id, i) => updates['players/' + id + '/role'] = roles[i]);
+            await gameRef.update(updates);
         }
+
+        // ===== Cards =====
+        function showCards() {
+            const me = gameData.players[myId];
+            if (!me?.role) return;
+            
+            const r = ROLES[me.role];
+            document.getElementById('card-icon').textContent = r.icon;
+            document.getElementById('card-role').textContent = r.name;
+            document.getElementById('card-desc').textContent = r.desc;
+            document.getElementById('card-front').className = 'card-face card-front ' + r.color;
+            
+            if (me.role === 'mafia') {
+                const partners = Object.entries(gameData.players)
+                    .filter(([id, p]) => p.role === 'mafia' && id !== myId)
+                    .map(([id, p]) => p.name);
+                if (partners.length) {
+                    document.getElementById('partner-name').textContent = partners.join(' و ');
+                    document.getElementById('partner-box').style.display = 'block';
+                }
+            } else {
+                document.getElementById('partner-box').style.display = 'none';
+            }
+            
+            document.getElementById('card').classList.remove('flipped');
+            document.getElementById('ready-btn').style.display = 'none';
+            document.getElementById('ready-btn').disabled = false;
+            document.getElementById('ready-btn').textContent = '✅ جاهز';
+            
+            const ready = Object.values(gameData.players).filter(p => p.ready).length;
+            const total = Object.keys(gameData.players).length;
+            document.getElementById('ready-count').textContent = `جاهزون: ${ready}/${total}`;
+            
+            show('card-screen');
+        }
+
+        function flipCard() {
+            const card = document.getElementById('card');
+            if (!card.classList.contains('flipped')) {
+                card.classList.add('flipped');
+                document.getElementById('ready-btn').style.display = 'block';
+            }
+        }
+
+        async function setReady() {
+            await gameRef.child('players/' + myId + '/ready').set(true);
+            document.getElementById('ready-btn').disabled = true;
+            document.getElementById('ready-btn').textContent = '⏳';
+            if (isHost) checkReady();
+        }
+
+        async function checkReady() {
+            if (Object.values(gameData.players).every(p => p.ready)) {
+                await gameRef.update({ phase: 'day' });
+            }
+        }
+
+        // ===== Day =====
+        function showDay() {
+            if (timer) clearInterval(timer);
+            
+            document.getElementById('round').textContent = gameData.round;
+            const alive = Object.values(gameData.players).filter(p => p.alive).length;
+            document.getElementById('alive').textContent = alive;
+            
+            document.getElementById('day-players').innerHTML = Object.entries(gameData.players).map(([id, p]) =>
+                `<div class="player-item ${id === myId ? 'you' : ''} ${!p.alive ? 'dead' : ''}">
+                    <span>${p.name}</span><span>${p.alive ? '✅' : '💀'}</span>
+                </div>`
+            ).join('');
+
+            document.getElementById('host-day').style.display = isHost ? 'block' : 'none';
+            
+            let t = 120;
+            document.getElementById('day-timer').textContent = '02:00';
+            timer = setInterval(() => {
+                t--;
+                document.getElementById('day-timer').textContent = 
+                    String(Math.floor(t/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0');
+                if (t <= 0) { clearInterval(timer); if (isHost) goVote(); }
+            }, 1000);
+            
+            show('day-screen');
+        }
+
+        async function goVote() {
+            if (timer) clearInterval(timer);
+            await gameRef.update({ phase: 'voting', votes: {} });
+        }
+
+        // ===== Voting =====
+        function showVoting() {
+            if (timer) clearInterval(timer);
+            selected = null;
+            
+            const me = gameData.players[myId];
+            const votes = gameData.votes || {};
+            const counts = {};
+            Object.values(votes).forEach(v => counts[v] = (counts[v] || 0) + 1);
+            
+            const targets = Object.entries(gameData.players).filter(([id, p]) => p.alive && id !== myId);
+            
+            document.getElementById('vote-targets').innerHTML = targets.map(([id, p]) =>
+                `<div class="target-card" onclick="sel('${id}', this)">
+                    <div class="icon">👤</div>
+                    <div class="name">${p.name}</div>
+                    ${counts[id] ? `<div class="votes">${counts[id]}</div>` : ''}
+                </div>`
+            ).join('');
+
+            const voted = votes[myId];
+            document.getElementById('vote-btn').disabled = !me?.alive || voted;
+            document.getElementById('vote-btn').textContent = voted ? '⏳' : '✅ صوّت';
+            
+            const aliveCount = Object.values(gameData.players).filter(p => p.alive).length;
+            document.getElementById('vote-count').textContent = `صوّت ${Object.keys(votes).length}/${aliveCount}`;
+            
+            show('vote-screen');
+            if (isHost) checkVotes();
+        }
+
+        function sel(id, el) {
+            document.querySelectorAll('.target-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            selected = id;
+            document.getElementById('vote-btn').disabled = false;
+        }
+
+        async function vote() {
+            if (!selected) return;
+            await gameRef.child('votes/' + myId).set(selected);
+            document.getElementById('vote-btn').disabled = true;
+            document.getElementById('vote-btn').textContent = '⏳';
+            if (isHost) checkVotes();
+        }
+
+        async function checkVotes() {
+            const votes = gameData.votes || {};
+            const alive = Object.entries(gameData.players).filter(([id, p]) => p.alive);
+            
+            if (Object.keys(votes).length >= alive.length) {
+                const counts = {};
+                Object.values(votes).forEach(v => counts[v] = (counts[v] || 0) + 1);
+                
+                let max = 0, eliminated = null;
+                for (const [id, c] of Object.entries(counts)) {
+                    if (c > max) { max = c; eliminated = id; }
+                }
+                
+                if (eliminated) await gameRef.child('players/' + eliminated + '/alive').set(false);
+                await gameRef.update({ phase: 'vote-result', eliminated, elimVotes: max });
+            }
+        }
+
+        // ===== Vote Result =====
+        function showVoteResult() {
+            const elim = gameData.eliminated;
+            let html = '';
+            
+            if (elim && gameData.players[elim]) {
+                const p = gameData.players[elim];
+                const r = ROLES[p.role];
+                html = `<div class="eliminated-msg">
+                    <div class="result-icon">⚰️</div>
+                    <p style="font-size:1.3em;">تم إقصاء ${p.name}</p>
+                    <p>بـ ${gameData.elimVotes} صوت</p>
+                    <p>${r.icon} ${r.name}</p>
+                </div>`;
+            } else {
+                html = `<div class="protected-msg"><div class="result-icon">🤝</div><p>لم يُقصَ أحد</p></div>`;
+            }
+            
+            document.getElementById('vote-result').innerHTML = html;
+            document.getElementById('host-vote-result').style.display = isHost ? 'block' : 'none';
+            show('vote-result-screen');
+            if (isHost) setTimeout(() => checkEnd(), 500);
+        }
+
+        async function goNight() {
+            if (await checkEnd()) return;
+            await gameRef.update({ phase: 'night', night: {} });
+        }
+
+        // ===== Night =====
+        function showNight() {
+            selected = null;
+            const me = gameData.players[myId];
+            const night = gameData.night || {};
+            
+            document.getElementById('night-wait').style.display = 'none';
+            document.getElementById('mafia-ui').style.display = 'none';
+            document.getElementById('police-ui').style.display = 'none';
+
+            if (!me?.alive) {
+                document.getElementById('night-wait').style.display = 'block';
+            } else if (me.role === 'mafia') {
+                if (night.mafia) {
+                    document.getElementById('night-wait').style.display = 'block';
+                } else {
+                    const targets = Object.entries(gameData.players).filter(([id, p]) => p.alive && p.role !== 'mafia');
+                    document.getElementById('mafia-targets').innerHTML = targets.map(([id, p]) =>
+                        `<div class="target-card" onclick="selNight('${id}', this, 'mafia')">
+                            <div class="icon">👤</div><div class="name">${p.name}</div>
+                        </div>`
+                    ).join('');
+                    document.getElementById('mafia-ui').style.display = 'block';
+                    document.getElementById('kill-btn').disabled = true;
+                }
+            } else if (me.role === 'police') {
+                if (night.police) {
+                    document.getElementById('night-wait').style.display = 'block';
+                } else {
+                    const targets = Object.entries(gameData.players).filter(([id, p]) => p.alive);
+                    document.getElementById('police-targets').innerHTML = targets.map(([id, p]) =>
+                        `<div class="target-card" onclick="selNight('${id}', this, 'police')">
+                            <div class="icon">👤</div><div class="name">${p.name}</div>
+                        </div>`
+                    ).join('');
+                    document.getElementById('police-ui').style.display = 'block';
+                    document.getElementById('protect-btn').disabled = true;
+                }
+            } else {
+                document.getElementById('night-wait').style.display = 'block';
+            }
+
+            const hasMafia = Object.values(gameData.players).some(p => p.alive && p.role === 'mafia');
+            const hasPolice = Object.values(gameData.players).some(p => p.alive && p.role === 'police');
+            let status = '';
+            if (hasMafia) status += night.mafia ? '✅ المافيا' : '⏳ المافيا';
+            if (hasPolice) status += (status ? ' | ' : '') + (night.police ? '✅ الشرطي' : '⏳ الشرطي');
+            document.getElementById('night-status').textContent = status;
+
+            show('night-screen');
+            if (isHost) checkNight();
+        }
+
+        function selNight(id, el, type) {
+            const container = type === 'mafia' ? '#mafia-targets' : '#police-targets';
+            document.querySelectorAll(container + ' .target-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            selected = id;
+            document.getElementById(type === 'mafia' ? 'kill-btn' : 'protect-btn').disabled = false;
+        }
+
+        async function kill() {
+            if (!selected) return;
+            await gameRef.child('night/mafia').set(selected);
+            document.getElementById('mafia-ui').style.display = 'none';
+            document.getElementById('night-wait').style.display = 'block';
+            if (isHost) checkNight();
+        }
+
+        async function protect() {
+            if (!selected) return;
+            await gameRef.child('night/police').set(selected);
+            document.getElementById('police-ui').style.display = 'none';
+            document.getElementById('night-wait').style.display = 'block';
+            if (isHost) checkNight();
+        }
+
+        async function checkNight() {
+            const night = gameData.night || {};
+            const hasMafia = Object.values(gameData.players).some(p => p.alive && p.role === 'mafia');
+            const hasPolice = Object.values(gameData.players).some(p => p.alive && p.role === 'police');
+            
+            if ((!hasMafia || night.mafia) && (!hasPolice || night.police)) {
+                const target = night.mafia;
+                const prot = night.police;
+                
+                let killed = null;
+                if (target && target !== prot) {
+                    killed = target;
+                    await gameRef.child('players/' + target + '/alive').set(false);
+                }
+                
+                await gameRef.update({
+                    phase: 'morning',
+                    morning: { killed, protected: target === prot }
+                });
+            }
+        }
+
+        // ===== Morning =====
+        function showMorning() {
+            const m = gameData.morning || {};
+            let html = '';
+            
+            if (m.protected) {
+                html = `<div class="protected-msg"><div class="result-icon">🛡️</div><p style="font-size:1.2em;">الشرطي نجح!</p><p>تم حماية الضحية</p></div>`;
+            } else if (m.killed && gameData.players[m.killed]) {
+                const p = gameData.players[m.killed];
+                const r = ROLES[p.role];
+                html = `<div class="eliminated-msg"><div class="result-icon">💀</div><p style="font-size:1.2em;">تم اغتيال ${p.name}</p><p>${r.icon} ${r.name}</p></div>`;
+            } else {
+                html = `<div class="protected-msg"><div class="result-icon">🌅</div><p>لم يحدث شيء</p></div>`;
+            }
+            
+            document.getElementById('morning-result').innerHTML = html;
+            document.getElementById('host-morning').style.display = isHost ? 'block' : 'none';
+            show('morning-screen');
+            if (isHost) setTimeout(() => checkEnd(), 500);
+        }
+
+        async function nextRound() {
+            if (await checkEnd()) return;
+            await gameRef.update({ phase: 'day', round: gameData.round + 1 });
+        }
+
+        // ===== End =====
+        async function checkEnd() {
+            const mafia = Object.values(gameData.players).filter(p => p.alive && p.role === 'mafia');
+            const citizens = Object.values(gameData.players).filter(p => p.alive && p.role !== 'mafia');
+            
+            if (mafia.length === 0) {
+                await gameRef.update({ phase: 'end', winner: 'citizens' });
+                return true;
+            }
+            if (mafia.length >= citizens.length) {
+                await gameRef.update({ phase: 'end', winner: 'mafia' });
+                return true;
+            }
+            return false;
+        }
+
+        function showEnd() {
+            if (gameData.winner === 'mafia') {
+                document.getElementById('end-icon').textContent = '🔴';
+                document.getElementById('end-title').textContent = 'فازت المافيا!';
+                document.getElementById('end-title').className = 'result-title result-mafia';
+                document.getElementById('end-desc').textContent = 'سيطرت على المدينة';
+            } else {
+                document.getElementById('end-icon').textContent = '🟢';
+                document.getElementById('end-title').textContent = 'فاز المواطنون!';
+                document.getElementById('end-title').className = 'result-title result-citizens';
+                document.getElementById('end-desc').textContent = 'تم القبض على المافيا';
+            }
+            
+            document.getElementById('end-roles').innerHTML = Object.entries(gameData.players).map(([id, p]) => {
+                const r = ROLES[p.role];
+                return `<div class="player-item ${!p.alive ? 'dead' : ''}">
+                    <span>${r.icon} ${p.name}</span><span>${r.name}</span>
+                </div>`;
+            }).join('');
+            
+            show('end-screen');
+        }
+
+        init();
+    </script>
+</body>
 
 </script>
 <script type="module">
@@ -497,3 +925,4 @@ function copyLink() {
   // Initialize Firebase
   const app = initializeApp(firebaseConfig);
 </script>
+</html>
